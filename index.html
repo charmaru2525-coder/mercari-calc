@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3サイト利益比較 | メルカリ・Amazon・ヤフオク</title>
+<meta name="description" content="メルカリ・Amazon・ヤフオクの販売利益を横並びで比較できる計算ツール">
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+  background: #fafafa;
+  color: #222;
+  padding: 16px;
+  line-height: 1.5;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+h1 { font-size: 22px; margin-bottom: 4px; }
+.subtitle { font-size: 13px; color: #888; margin-bottom: 18px; }
+
+.shared-inputs {
+  background: white;
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 5px;
+}
+.input-wrap { position: relative; }
+input[type="number"], select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 15px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 8px;
+  background: white;
+  color: #222;
+  font-family: inherit;
+  transition: border-color 0.15s;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"]:focus, select:focus { outline: none; border-color: #555; }
+.unit {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: #888;
+  pointer-events: none;
+}
+input[type="number"] { padding-right: 28px; }
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 860px) {
+  .columns { grid-template-columns: 1fr; }
+  .shared-inputs { grid-template-columns: 1fr; }
+}
+
+.platform {
+  background: white;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border-top: 4px solid;
+  display: flex;
+  flex-direction: column;
+}
+.platform.mercari { border-top-color: #ff3b6f; }
+.platform.amazon { border-top-color: #ff9900; }
+.platform.yahoo { border-top-color: #6e2acc; }
+
+.platform-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.platform-name { font-size: 16px; font-weight: 700; }
+.platform.mercari .platform-name { color: #ff3b6f; }
+.platform.amazon .platform-name { color: #ff9900; }
+.platform.yahoo .platform-name { color: #6e2acc; }
+.rank-badge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-weight: 700;
+  background: #eee;
+  color: #888;
+}
+.rank-badge.best { background: #d1fae5; color: #047857; }
+.rank-badge.worst { background: #fee2e2; color: #b91c1c; }
+
+.field { margin-bottom: 11px; }
+.field label { font-size: 11px; }
+.field input, .field select { font-size: 14px; padding: 8px 10px; }
+.field input { padding-right: 26px; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row2 .field { margin-bottom: 0; }
+
+.profit-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 8px;
+  text-align: center;
+  background: #f8f8f8;
+}
+.profit-box.best-bg { background: linear-gradient(135deg, #f0fdf4, #d1fae5); }
+.profit-label { font-size: 11px; color: #666; margin-bottom: 2px; }
+.profit-value { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+.profit-value.negative { color: #c33; }
+.profit-margin { font-size: 11px; color: #888; margin-top: 2px; }
+
+.breakdown { font-size: 12px; margin-top: 12px; }
+.breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  color: #666;
+}
+.breakdown-row .value { font-weight: 600; color: #444; }
+.breakdown-row.minus .value { color: #c33; }
+.breakdown-row.plus .value { color: #2a8; }
+
+.note {
+  font-size: 11px;
+  color: #999;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.summary {
+  margin-top: 16px;
+  background: white;
+  border-radius: 12px;
+  padding: 14px 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  font-size: 13px;
+  color: #555;
+  text-align: center;
+}
+.summary strong { color: #222; }
+.summary .winner-name { font-weight: 700; padding: 0 4px; }
+
+footer {
+  text-align: center;
+  font-size: 11px;
+  color: #aaa;
+  margin-top: 20px;
+  padding: 10px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📊 3サイト利益比較</h1>
+  <p class="subtitle">同じ商品をどこで売ると一番手元に残るか、横並びで比較</p>
+
+  <!-- 共通入力 -->
+  <div class="shared-inputs">
+    <div class="field">
+      <label>販売価格（共通）</label>
+      <div class="input-wrap">
+        <input type="number" id="price" value="5000" min="0" step="100">
+        <span class="unit">円</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>仕入れ値・原価（任意）</label>
+      <div class="input-wrap">
+        <input type="number" id="cost" value="0" min="0" step="100">
+        <span class="unit">円</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3プラットフォーム -->
+  <div class="columns">
+
+    <!-- メルカリ -->
+    <div class="platform mercari">
+      <div class="platform-header">
+        <div class="platform-name">メルカリ</div>
+        <div class="rank-badge" id="rank-mercari">—</div>
+      </div>
+
+      <div class="field">
+        <label>販売手数料</label>
+        <div class="input-wrap">
+          <input type="number" id="m-fee-rate" value="10" min="0" max="100" step="0.1">
+          <span class="unit">%</span>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>送料の方法</label>
+          <select id="m-shipping-preset"></select>
+        </div>
+        <div class="field">
+          <label>送料</label>
+          <div class="input-wrap">
+            <input type="number" id="m-shipping" value="210" min="0" step="10">
+            <span class="unit">円</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="profit-box" id="m-profit-box">
+        <div class="profit-label">純利益</div>
+        <div class="profit-value" id="m-profit">¥0</div>
+        <div class="profit-margin" id="m-margin"></div>
+      </div>
+
+      <div class="breakdown">
+        <div class="breakdown-row plus"><span>販売価格</span><span class="value" id="m-b-price">¥0</span></div>
+        <div class="breakdown-row minus"><span>販売手数料</span><span class="value" id="m-b-fee">−¥0</span></div>
+        <div class="breakdown-row minus"><span>送料</span><span class="value" id="m-b-ship">−¥0</span></div>
+        <div class="breakdown-row minus" id="m-b-cost-row"><span>仕入れ値</span><span class="value" id="m-b-cost">−¥0</span></div>
+      </div>
+
+      <div class="note">送料は出品者負担想定。匿名配送・補償付き。</div>
+    </div>
+
+    <!-- Amazon -->
+    <div class="platform amazon">
+      <div class="platform-header">
+        <div class="platform-name">Amazon</div>
+        <div class="rank-badge" id="rank-amazon">—</div>
+      </div>
+
+      <div class="field">
+        <label>カテゴリー（手数料率）</label>
+        <select id="a-category"></select>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>出品プラン</label>
+          <select id="a-plan">
+            <option value="small">小口（100円/商品）</option>
+            <option value="large">大口（月4,900円・按分なし）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>送料（自己発送）</label>
+          <div class="input-wrap">
+            <input type="number" id="a-shipping" value="0" min="0" step="10">
+            <span class="unit">円</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="profit-box" id="a-profit-box">
+        <div class="profit-label">純利益</div>
+        <div class="profit-value" id="a-profit">¥0</div>
+        <div class="profit-margin" id="a-margin"></div>
+      </div>
+
+      <div class="breakdown">
+        <div class="breakdown-row plus"><span>販売価格</span><span class="value" id="a-b-price">¥0</span></div>
+        <div class="breakdown-row minus"><span>販売手数料</span><span class="value" id="a-b-fee">−¥0</span></div>
+        <div class="breakdown-row minus" id="a-b-cat-row"><span>カテゴリー成約料</span><span class="value" id="a-b-cat">−¥0</span></div>
+        <div class="breakdown-row minus" id="a-b-plan-row"><span>出品手数料</span><span class="value" id="a-b-plan">−¥0</span></div>
+        <div class="breakdown-row minus"><span>送料</span><span class="value" id="a-b-ship">−¥0</span></div>
+        <div class="breakdown-row minus" id="a-b-cost-row"><span>仕入れ値</span><span class="value" id="a-b-cost">−¥0</span></div>
+      </div>
+
+      <div class="note">大口プラン月額は1商品あたり計上していません。FBA手数料は含まず。</div>
+    </div>
+
+    <!-- ヤフオク -->
+    <div class="platform yahoo">
+      <div class="platform-header">
+        <div class="platform-name">ヤフオク!</div>
+        <div class="rank-badge" id="rank-yahoo">—</div>
+      </div>
+
+      <div class="field">
+        <label>落札システム利用料</label>
+        <div class="input-wrap">
+          <select id="y-fee-rate">
+            <option value="10">プレミアム会員（10%）</option>
+            <option value="8.8">プレミアム会員割引適用（8.8%）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>送料負担</label>
+          <select id="y-shipping-by">
+            <option value="buyer">落札者負担</option>
+            <option value="seller">出品者負担</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>送料</label>
+          <div class="input-wrap">
+            <input type="number" id="y-shipping" value="700" min="0" step="10">
+            <span class="unit">円</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="profit-box" id="y-profit-box">
+        <div class="profit-label">純利益</div>
+        <div class="profit-value" id="y-profit">¥0</div>
+        <div class="profit-margin" id="y-margin"></div>
+      </div>
+
+      <div class="breakdown">
+        <div class="breakdown-row plus"><span>落札価格</span><span class="value" id="y-b-price">¥0</span></div>
+        <div class="breakdown-row minus"><span>落札システム利用料</span><span class="value" id="y-b-fee">−¥0</span></div>
+        <div class="breakdown-row minus" id="y-b-ship-row"><span>送料</span><span class="value" id="y-b-ship">−¥0</span></div>
+        <div class="breakdown-row minus" id="y-b-cost-row"><span>仕入れ値</span><span class="value" id="y-b-cost">−¥0</span></div>
+      </div>
+
+      <div class="note">プレミアム会員費（月額508円）は別途。落札者負担の送料は計算に含めません。</div>
+    </div>
+  </div>
+
+  <div class="summary" id="summary">入力すると一番得なサイトが表示されます</div>
+
+  <footer>個人利用向け簡易計算ツール · 手数料率は変更される可能性があります</footer>
+</div>
+
+<script>
+const yen = n => `¥${Math.round(n).toLocaleString()}`;
+const minusYen = n => `−¥${Math.round(n).toLocaleString()}`;
+function fmtSigned(n) {
+  if (n >= 0) return "¥" + Math.round(n).toLocaleString();
+  return "−¥" + Math.abs(Math.round(n)).toLocaleString();
+}
+
+const MERCARI_SHIPPING = [
+  { name: "ネコポス", price: 210 },
+  { name: "宅急便コンパクト(+箱70円)", price: 520 },
+  { name: "ゆうパケットポスト", price: 215 },
+  { name: "宅急便60サイズ", price: 750 },
+  { name: "宅急便80サイズ", price: 850 },
+  { name: "宅急便100サイズ", price: 1050 },
+  { name: "宅急便120サイズ", price: 1200 },
+  { name: "宅急便140サイズ", price: 1450 },
+  { name: "宅急便160サイズ", price: 1700 },
+  { name: "カスタム入力", price: -1 },
+];
+
+const mShippingSel = document.getElementById("m-shipping-preset");
+MERCARI_SHIPPING.forEach(s => {
+  const o = document.createElement("option");
+  o.value = s.price;
+  o.textContent = `${s.name}${s.price >= 0 ? ` (¥${s.price})` : ""}`;
+  mShippingSel.appendChild(o);
+});
+mShippingSel.value = 210;
+mShippingSel.addEventListener("change", () => {
+  const v = parseInt(mShippingSel.value);
+  if (v >= 0) document.getElementById("m-shipping").value = v;
+  recalc();
+});
+
+const AMAZON_CATEGORIES = [
+  { name: "本・CD・DVD・ビデオ", rate: 15, hasCatFee: true },
+  { name: "エレクトロニクス・カメラ", rate: 8, hasCatFee: false },
+  { name: "PC・周辺機器", rate: 8, hasCatFee: false },
+  { name: "ホーム＆キッチン", rate: 15, hasCatFee: false },
+  { name: "ファッション・アクセサリー", rate: 12, hasCatFee: false },
+  { name: "ドラッグストア・ビューティー", rate: 10, hasCatFee: false },
+  { name: "おもちゃ・ホビー", rate: 10, hasCatFee: false },
+  { name: "スポーツ・アウトドア", rate: 10, hasCatFee: false },
+  { name: "楽器", rate: 12, hasCatFee: false },
+  { name: "その他（10%想定）", rate: 10, hasCatFee: false },
+];
+const aCatSel = document.getElementById("a-category");
+AMAZON_CATEGORIES.forEach((c, i) => {
+  const o = document.createElement("option");
+  o.value = i;
+  o.textContent = `${c.name} ${c.rate}%`;
+  aCatSel.appendChild(o);
+});
+aCatSel.value = 9;
+
+function calcMercari(price, cost) {
+  const rate = parseFloat(document.getElementById("m-fee-rate").value) || 0;
+  const ship = parseFloat(document.getElementById("m-shipping").value) || 0;
+  const fee = Math.floor(price * rate / 100);
+  const profit = price - fee - ship - cost;
+  return { fee, ship, profit };
+}
+
+function calcAmazon(price, cost) {
+  const cat = AMAZON_CATEGORIES[parseInt(aCatSel.value) || 0];
+  const fee = Math.floor(price * cat.rate / 100);
+  const catFee = cat.hasCatFee ? 80 : 0;
+  const plan = document.getElementById("a-plan").value;
+  const planFee = plan === "small" ? 100 : 0;
+  const ship = parseFloat(document.getElementById("a-shipping").value) || 0;
+  const profit = price - fee - catFee - planFee - ship - cost;
+  return { fee, catFee, planFee, ship, profit };
+}
+
+function calcYahoo(price, cost) {
+  const rate = parseFloat(document.getElementById("y-fee-rate").value) || 10;
+  const fee = Math.floor(price * rate / 100);
+  const shipBy = document.getElementById("y-shipping-by").value;
+  const shipInput = parseFloat(document.getElementById("y-shipping").value) || 0;
+  const ship = shipBy === "seller" ? shipInput : 0;
+  const profit = price - fee - ship - cost;
+  return { fee, ship, profit };
+}
+
+function recalc() {
+  const price = parseFloat(document.getElementById("price").value) || 0;
+  const cost = parseFloat(document.getElementById("cost").value) || 0;
+
+  const m = calcMercari(price, cost);
+  const a = calcAmazon(price, cost);
+  const y = calcYahoo(price, cost);
+
+  document.getElementById("m-profit").textContent = fmtSigned(m.profit);
+  document.getElementById("m-profit").classList.toggle("negative", m.profit < 0);
+  document.getElementById("m-margin").textContent = price > 0 ? `利益率 ${(m.profit/price*100).toFixed(1)}%` : "";
+  document.getElementById("m-b-price").textContent = yen(price);
+  document.getElementById("m-b-fee").textContent = minusYen(m.fee);
+  document.getElementById("m-b-ship").textContent = minusYen(m.ship);
+  document.getElementById("m-b-cost").textContent = minusYen(cost);
+  document.getElementById("m-b-cost-row").style.display = cost > 0 ? "flex" : "none";
+
+  document.getElementById("a-profit").textContent = fmtSigned(a.profit);
+  document.getElementById("a-profit").classList.toggle("negative", a.profit < 0);
+  document.getElementById("a-margin").textContent = price > 0 ? `利益率 ${(a.profit/price*100).toFixed(1)}%` : "";
+  document.getElementById("a-b-price").textContent = yen(price);
+  document.getElementById("a-b-fee").textContent = minusYen(a.fee);
+  document.getElementById("a-b-cat").textContent = minusYen(a.catFee);
+  document.getElementById("a-b-cat-row").style.display = a.catFee > 0 ? "flex" : "none";
+  document.getElementById("a-b-plan").textContent = minusYen(a.planFee);
+  document.getElementById("a-b-plan-row").style.display = a.planFee > 0 ? "flex" : "none";
+  document.getElementById("a-b-ship").textContent = minusYen(a.ship);
+  document.getElementById("a-b-cost").textContent = minusYen(cost);
+  document.getElementById("a-b-cost-row").style.display = cost > 0 ? "flex" : "none";
+
+  document.getElementById("y-profit").textContent = fmtSigned(y.profit);
+  document.getElementById("y-profit").classList.toggle("negative", y.profit < 0);
+  document.getElementById("y-margin").textContent = price > 0 ? `利益率 ${(y.profit/price*100).toFixed(1)}%` : "";
+  document.getElementById("y-b-price").textContent = yen(price);
+  document.getElementById("y-b-fee").textContent = minusYen(y.fee);
+  document.getElementById("y-b-ship").textContent = minusYen(y.ship);
+  document.getElementById("y-b-ship-row").style.display = y.ship > 0 ? "flex" : "none";
+  document.getElementById("y-b-cost").textContent = minusYen(cost);
+  document.getElementById("y-b-cost-row").style.display = cost > 0 ? "flex" : "none";
+
+  const platforms = [
+    { id: "mercari", name: "メルカリ", profit: m.profit, color: "#ff3b6f" },
+    { id: "amazon", name: "Amazon", profit: a.profit, color: "#ff9900" },
+    { id: "yahoo", name: "ヤフオク!", profit: y.profit, color: "#6e2acc" },
+  ];
+  platforms.sort((x, y) => y.profit - x.profit);
+  const winner = platforms[0];
+  const loser = platforms[2];
+
+  ["mercari", "amazon", "yahoo"].forEach(id => {
+    const el = document.getElementById(`rank-${id}`);
+    el.classList.remove("best", "worst");
+    el.textContent = "—";
+    document.getElementById(`${id[0]}-profit-box`).classList.remove("best-bg");
+  });
+
+  if (price > 0 && winner.profit !== loser.profit) {
+    const wEl = document.getElementById(`rank-${winner.id}`);
+    wEl.textContent = "🏆 一番得";
+    wEl.classList.add("best");
+    document.getElementById(`${winner.id[0]}-profit-box`).classList.add("best-bg");
+
+    const lEl = document.getElementById(`rank-${loser.id}`);
+    lEl.textContent = "最下位";
+    lEl.classList.add("worst");
+
+    const diff = winner.profit - loser.profit;
+    document.getElementById("summary").innerHTML =
+      `この条件なら <span class="winner-name" style="color:${winner.color}">${winner.name}</span> が一番得！ ` +
+      `最下位の<strong>${loser.name}</strong>と<strong>${yen(diff)}</strong>の差。`;
+  } else {
+    document.getElementById("summary").textContent = "入力すると一番得なサイトが表示されます";
+  }
+}
+
+document.querySelectorAll("input, select").forEach(el => {
+  el.addEventListener("input", recalc);
+  el.addEventListener("change", recalc);
+});
+recalc();
+</script>
+</body>
+</html>
